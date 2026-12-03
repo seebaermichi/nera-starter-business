@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { execFileSync } from 'child_process'
-import fs from 'fs'
-import os from 'os'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -26,12 +26,12 @@ const PAGES = [
 // so a finding fails the check; its legal paths reduced to the English pages.
 const STRICT_VALIDATE = `rules:
 ${[
-        'a11y-html-lang', 'a11y-title', 'a11y-h1', 'a11y-heading-skip', 'a11y-img-alt',
-        'a11y-form-label', 'a11y-link-name', 'a11y-main', 'a11y-skip-link', 'a11y-nav-name',
-        'a11y-duplicate-id', 'a11y-viewport-zoom', 'a11y-link-lang', 'a11y-target-blank',
-        'a11y-reduced-motion', 'privacy-third-party', 'privacy-insecure', 'privacy-storage',
-        'legal-imprint-link', 'legal-privacy-link', 'legal-outdated-law',
-    ].map((rule) => `    ${rule}: error`).join('\n')}
+    'a11y-html-lang', 'a11y-title', 'a11y-h1', 'a11y-heading-skip', 'a11y-img-alt',
+    'a11y-form-label', 'a11y-link-name', 'a11y-main', 'a11y-skip-link', 'a11y-nav-name',
+    'a11y-duplicate-id', 'a11y-viewport-zoom', 'a11y-link-lang', 'a11y-target-blank',
+    'a11y-reduced-motion', 'privacy-third-party', 'privacy-insecure', 'privacy-storage',
+    'legal-imprint-link', 'legal-privacy-link', 'legal-outdated-law',
+].map((rule) => `    ${rule}: error`).join('\n')}
 legal:
     imprint:
         en: /imprint.html
@@ -275,7 +275,8 @@ describe('nera new --starter <this repo>', () => {
             expect(page, file).toContain(`>${entity.telephone}</a>`)
             for (const { opens, closes } of entity.openingHoursSpecification) {
                 const [from, to] = [opens, closes].map((time) => time.slice(0, 5))
-                expect(page, file).toContain(`<time datetime="${from}">${from}</time> – <time datetime="${to}">${to}</time>`)
+                expect(page, file)
+                    .toContain(`<time datetime="${from}">${from}</time> – <time datetime="${to}">${to}</time>`)
             }
 
             expect(website, file).toEqual({
@@ -301,7 +302,8 @@ describe('nera new --starter <this repo>', () => {
                 ? [LD_JSON_TAG, '<script type="application/json" data-contact-config>', '<script src="/js/contact-form.js">']
                 : [LD_JSON_TAG]
             expect(scripts, file).toEqual(expected)
-            expect(page, file).not.toMatch(/<(?:link|img|source|iframe|video|audio)\b[^>]*\s(?:href|src|srcset)="(?:https?:)?\/\//i)
+            expect(page, file)
+                .not.toMatch(/<(?:link|img|source|iframe|video|audio)\b[^>]*\s(?:href|src|srcset)="(?:https?:)?\/\//i)
         }
         expect(walk(pub).filter((f) => f.endsWith('.js'))).toEqual(['js/contact-form.js'])
         for (const file of walk(pub).filter((f) => f.endsWith('.css'))) {
