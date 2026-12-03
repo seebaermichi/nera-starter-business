@@ -1,11 +1,10 @@
-import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { parse } from 'yaml'
+import { describe, expect, it } from 'vitest'
+import { listFiles, loadYaml, parseYaml } from '@nera-static/test-utils'
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf-8'))
+const ROOT = path.resolve(import.meta.dirname, '..')
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'))
 
 // The theme and the plugins a scaffolded site gets (ROADMAP-ai.md L5, plan D3).
 const DEPENDENCIES = [
@@ -65,6 +64,11 @@ describe('package.json starter contract', () => {
         expect([...pkg.files].sort()).toEqual(['CHANGELOG.md', 'config', 'pages', 'theme'])
     })
 
+    it('ends the README with First steps, the section nera new prints', () => {
+        const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf-8')
+        expect(readme.match(/^## .+$/gm).at(-1)).toBe('## First steps')
+    })
+
     it('declares the toolchain floor and the npm package form', () => {
         expect(pkg.engines.node).toBe('>=22.12.0')
         expect(pkg.repository.url).toMatch(/^git\+https:\/\/github\.com\/seebaermichi\/nera-starter-business\.git$/)
@@ -83,34 +87,26 @@ const SEAMS = ['hero-media', 'card-media', 'contact-form', 'nav-main', 'footer-e
 // Loads Font Awesome from a CDN, which the privacy check would flag.
 const CDN_PARTIAL = 'fontawesome-cdn-link.pug'
 
-/** Lists the files under `dir` as paths relative to it, sorted. */
-function listFiles(dir) {
-    return fs.readdirSync(dir, { recursive: true, withFileTypes: true })
-        .filter((entry) => entry.isFile())
-        .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)))
-        .sort()
-}
-
 describe('theme folder', () => {
     it('ships none of the scaffold-default views, which would shadow the theme', () => {
         for (const file of ['theme/views/layouts/layout.pug', 'theme/views/pages/default.pug']) {
-            expect(fs.existsSync(path.join(root, file)), file).toBe(false)
+            expect(fs.existsSync(path.join(ROOT, file)), file).toBe(false)
         }
     })
 
     it('fills the seams', () => {
         for (const seam of SEAMS) {
-            expect(fs.existsSync(path.join(root, 'theme/views/partials', `${seam}.pug`)), seam).toBe(true)
+            expect(fs.existsSync(path.join(ROOT, 'theme/views/partials', `${seam}.pug`)), seam).toBe(true)
         }
     })
 
     it('ships no CDN partial', () => {
-        expect(listFiles(path.join(root, 'theme')).filter((f) => path.basename(f) === CDN_PARTIAL)).toEqual([])
+        expect(listFiles(path.join(ROOT, 'theme')).filter((f) => path.basename(f) === CDN_PARTIAL)).toEqual([])
     })
 
     it.each(TEMPLATE_PLUGINS)('vendors the templates of the installed %s unchanged', (plugin) => {
-        const source = path.join(root, 'node_modules/@nera-static', plugin, 'views')
-        const vendor = path.join(root, 'theme/views/vendor', plugin)
+        const source = path.join(ROOT, 'node_modules/@nera-static', plugin, 'views')
+        const vendor = path.join(ROOT, 'theme/views/vendor', plugin)
         const templates = listFiles(source).filter((f) => f.endsWith('.pug') && path.basename(f) !== CDN_PARTIAL)
         expect(listFiles(vendor)).toEqual(templates)
         for (const file of templates) {
@@ -120,8 +116,8 @@ describe('theme folder', () => {
     })
 
     it('ships the contact form\'s client script unchanged', () => {
-        const source = path.join(root, 'node_modules/@nera-static/plugin-contact-form/views/contact-form.js')
-        expect(fs.readFileSync(path.join(root, 'theme/assets/js/contact-form.js'), 'utf-8'))
+        const source = path.join(ROOT, 'node_modules/@nera-static/plugin-contact-form/views/contact-form.js')
+        expect(fs.readFileSync(path.join(ROOT, 'theme/assets/js/contact-form.js'), 'utf-8'))
             .toBe(fs.readFileSync(source, 'utf-8'))
     })
 })
@@ -130,9 +126,7 @@ describe('theme folder', () => {
 const OPENING_DAYS = { 'Mon–Fri': 'Mo-Fr', Sat: 'Sa' }
 
 /** Parses `config/<name>.yaml`. */
-function readConfig(name) {
-    return parse(fs.readFileSync(path.join(root, 'config', `${name}.yaml`), 'utf-8'))
-}
+const readConfig = (name) => loadYaml(path.join(ROOT, 'config', `${name}.yaml`))
 
 /** The literal keys of every `t('…')` call in the .pug files under `dir`. */
 function literalKeys(dir) {
@@ -156,8 +150,8 @@ function contactFormKeys(config) {
 }
 
 describe('site config', () => {
-    const appYaml = fs.readFileSync(path.join(root, 'config/app.yaml'), 'utf-8')
-    const app = parse(appYaml)
+    const appYaml = fs.readFileSync(path.join(ROOT, 'config/app.yaml'), 'utf-8')
+    const app = parseYaml(appYaml)
 
     it('keeps the lines `nera new --name/--lang` edit, the theme and a translations entry', () => {
         // setAppValue and addLangTranslations in nera-cli/src/scaffold.js are line-based.
@@ -182,8 +176,8 @@ describe('site config', () => {
     it('translates every theme, plugin, footer-link and opening-hours key', () => {
         const keys = new Set([
             'language_name',
-            ...literalKeys(path.join(root, 'node_modules/@nera-static/theme-business/views')),
-            ...literalKeys(path.join(root, 'theme/views')),
+            ...literalKeys(path.join(ROOT, 'node_modules/@nera-static/theme-business/views')),
+            ...literalKeys(path.join(ROOT, 'theme/views')),
             ...readConfig('theme').footer_links.map((link) => link.label),
             ...app.business.hours.map((row) => row.days),
             app.business.hours_note,
@@ -244,7 +238,7 @@ describe('site config', () => {
                 .map((row) => `${OPENING_DAYS[row.days]} ${row.opens}-${row.closes}`),
             properties: { priceRange: '€€' },
         })
-        expect(fs.existsSync(path.join(root, 'theme/assets', entity.image))).toBe(true)
+        expect(fs.existsSync(path.join(ROOT, 'theme/assets', entity.image))).toBe(true)
     })
 
     it('leaves the entity\'s name to `name` in config/app.yaml, which `nera new --name` sets', () => {
