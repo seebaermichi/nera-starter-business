@@ -7,8 +7,8 @@
 
 A ready-to-edit site for a small business, built with the
 [Nera](https://github.com/seebaermichi/nera) static site generator on
-[`@nera-static/theme-business`](https://www.npmjs.com/package/@nera-static/theme-business):
-home with a hero image and service cards, about, services, opening hours, a
+[`@nera-static/theme-business`](https://www.npmjs.com/package/@nera-static/theme-business)
+2.x: home with a hero image and service cards, about, services, opening hours, a
 contact form, navigation, responsive images, social links, a sitemap,
 schema.org structured data and imprint and privacy placeholders. One small
 script for the contact form, no third-party requests; a fresh site passes `nera build --check` and
@@ -39,8 +39,9 @@ language gets a copy of the English `translations:` entry to translate.
   runs that plugin last
 - `theme/views/partials/`: the theme's seams, filled with the plugins' output
 - `theme/views/vendor/`: the plugins' published templates
-- `theme/assets/js/contact-form.js`: the contact form's script, which opens
-  the visitor's own mail program (the form has no backend)
+- the contact form's script, which opens the visitor's own mail program (the
+  form has no backend): plugin-contact-form writes it to
+  `/_nera/contact-form.js` on every build, and its template loads it from there
 - `theme/assets/images/hero.jpg`: the home page's hero image
 - plugins: contact-form, images, navigation, social-media-links, sitemap,
   structured-data
@@ -81,6 +82,17 @@ Replace the copied `de:` entry in `config/app.yaml` with:
         contact_intro: Wir antworten innerhalb eines Werktags. In dringenden Fällen rufen Sie uns bitte an.
         contact_consent: 'Beim Senden öffnet sich Ihr eigenes E-Mail-Programm; diese Website versendet nichts. Mehr dazu in der <a href="/privacy.html">Datenschutzerklärung</a>.'
 ```
+
+## Development
+
+```bash
+npx vitest run   # scaffolds sites from this repo and builds them with the real CLI
+npm run lint     # nera-stan: code, Pug and structure
+```
+
+The published templates in `theme/views/vendor/` are the installed plugins'
+own, unedited; a test fails when a plugin update changes one, until it is
+published again (`npx nera-<name> --force`).
 
 ## Requirements
 
