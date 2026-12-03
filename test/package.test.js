@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { satisfiesFloor } from '@nera-static/plugin-utils/guard'
 import { listFiles, loadYaml, parseYaml } from '@nera-static/test-utils'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
@@ -36,14 +37,23 @@ describe('package.json starter contract', () => {
         expect(pkg.optionalDependencies).toBeUndefined()
     })
 
-    it('uses theme-business 1.x (the seams and app.business of ROADMAP-themes.md §S3)', () => {
-        expect(pkg.dependencies['@nera-static/theme-business']).toMatch(/^\^1\./)
-    })
-
-    it('uses plugin-contact-form 1.1.1 or later (it publishes the client script)', () => {
-        const [major, minor, patch] = pkg.dependencies['@nera-static/plugin-contact-form']
-            .slice(1).split('.').map(Number)
-        expect(major === 1 && (minor > 1 || (minor === 1 && patch >= 1))).toBe(true)
+    it('uses theme-business 2 and plugins that satisfy its peer ranges', () => {
+        // A caret range stays in the major of its floor.
+        const satisfies = (range, floor) => {
+            const version = range.slice(1)
+            return version.split('.')[0] === floor.split('.')[0] && satisfiesFloor(version, floor)
+        }
+        expect(satisfies(pkg.dependencies['@nera-static/theme-business'], '2.0.0')).toBe(true)
+        const theme = JSON.parse(fs.readFileSync(
+            path.join(ROOT, 'node_modules', '@nera-static', 'theme-business', 'package.json'), 'utf-8'))
+        const peers = Object.entries(theme.peerDependencies)
+        expect(peers.length).toBeGreaterThan(0)
+        for (const [name, range] of peers) {
+            expect(range, name).toMatch(/^\^\d+\.\d+\.\d+$/)
+            expect(satisfies(pkg.dependencies[name], range.slice(1)), name).toBe(true)
+        }
+        // plugin-contact-form 2.0.0 ships its script to /_nera/contact-form.js.
+        expect(satisfies(pkg.dependencies['@nera-static/plugin-contact-form'], '2.0.0')).toBe(true)
     })
 
     it('has no lifecycle scripts besides prepare', () => {
@@ -76,16 +86,8 @@ describe('package.json starter contract', () => {
     })
 })
 
-// The plugins whose templates the starter ships as vendor copies.
-const TEMPLATE_PLUGINS = [
-    'plugin-contact-form', 'plugin-images', 'plugin-navigation', 'plugin-social-media-links', 'plugin-structured-data',
-]
-
 // The seams the starter fills: §S3.2 of ROADMAP-themes.md plus the shared ones.
 const SEAMS = ['hero-media', 'card-media', 'contact-form', 'nav-main', 'footer-extra', 'head-extra']
-
-// Loads Font Awesome from a CDN, which the privacy check would flag.
-const CDN_PARTIAL = 'fontawesome-cdn-link.pug'
 
 describe('theme folder', () => {
     it('ships none of the scaffold-default views, which would shadow the theme', () => {
@@ -100,25 +102,28 @@ describe('theme folder', () => {
         }
     })
 
-    it('ships no CDN partial', () => {
-        expect(listFiles(path.join(ROOT, 'theme')).filter((f) => path.basename(f) === CDN_PARTIAL)).toEqual([])
-    })
-
-    it.each(TEMPLATE_PLUGINS)('vendors the templates of the installed %s unchanged', (plugin) => {
-        const source = path.join(ROOT, 'node_modules/@nera-static', plugin, 'views')
-        const vendor = path.join(ROOT, 'theme/views/vendor', plugin)
-        const templates = listFiles(source).filter((f) => f.endsWith('.pug') && path.basename(f) !== CDN_PARTIAL)
-        expect(listFiles(vendor)).toEqual(templates)
-        for (const file of templates) {
-            expect(fs.readFileSync(path.join(vendor, file), 'utf-8'), file)
-                .toBe(fs.readFileSync(path.join(source, file), 'utf-8'))
+    it('ships every plugin\'s published views unedited, as the installed version publishes them', () => {
+        const vendor = path.join(ROOT, 'theme', 'views', 'vendor')
+        const plugins = fs.readdirSync(vendor).sort()
+        // Every plugin dependency that publishes views.
+        expect(plugins).toEqual(Object.keys(pkg.dependencies)
+            .filter((name) => name.startsWith('@nera-static/plugin-'))
+            .map((name) => name.replace('@nera-static/', ''))
+            .filter((name) => fs.existsSync(path.join(ROOT, 'node_modules', '@nera-static', name, 'views'))))
+        for (const plugin of plugins) {
+            const views = path.join(ROOT, 'node_modules', '@nera-static', plugin, 'views')
+            expect(listFiles(path.join(vendor, plugin)), plugin).toEqual(listFiles(views))
+            for (const file of listFiles(views)) {
+                expect(fs.readFileSync(path.join(vendor, plugin, file), 'utf-8'), `${plugin}/${file}`)
+                    .toBe(fs.readFileSync(path.join(views, file), 'utf-8'))
+            }
         }
     })
 
-    it('ships the contact form\'s client script unchanged', () => {
-        const source = path.join(ROOT, 'node_modules/@nera-static/plugin-contact-form/views/contact-form.js')
-        expect(fs.readFileSync(path.join(ROOT, 'theme/assets/js/contact-form.js'), 'utf-8'))
-            .toBe(fs.readFileSync(source, 'utf-8'))
+    it('ships no copy of the contact form\'s script, which every build writes to /_nera/', () => {
+        expect(listFiles(path.join(ROOT, 'theme')).filter((file) => file.endsWith('.js'))).toEqual([])
+        expect(fs.readFileSync(path.join(ROOT, 'theme/views/vendor/plugin-contact-form/contact-form.pug'), 'utf-8'))
+            .toContain("script(src='/_nera/contact-form.js')")
     })
 })
 
