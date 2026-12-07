@@ -61,6 +61,14 @@
                     "dependencies": [
                         "@nera-static/theme-werkbank"
                     ]
+                },
+                {
+                    "id": "sprechzeit",
+                    "label": "Sprechzeit",
+                    "description": "Practices and consultancies",
+                    "dependencies": [
+                        "@nera-static/theme-sprechzeit"
+                    ]
                 }
             ]
         }
@@ -75,6 +83,7 @@
         "@nera-static/plugin-stacks": "^2.5.0",
         "@nera-static/plugin-structured-data": "^2.0.0",
         "@nera-static/theme-business": "^3.0.0",
+        "@nera-static/theme-sprechzeit": "^1.0.1",
         "@nera-static/theme-werkbank": "^1.0.1"
     },
     "devDependencies": {

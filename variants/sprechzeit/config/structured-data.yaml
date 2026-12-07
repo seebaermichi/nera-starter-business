@@ -1,0 +1,26 @@
+# @nera-static/plugin-structured-data: the schema.org JSON-LD in the <head> of
+# every page, which tells search engines and AI assistants who runs the site.
+# Placeholders: replace every value before you deploy, together with the
+# matching ones in `business:` in config/app.yaml (this file does not read
+# them). The full list of keys is in the plugin's README.
+#
+# The site URL comes from `origin` in config/app.yaml; relative URLs below
+# are made absolute against it.
+
+entity:
+    # A schema.org type: MedicalBusiness, or a more precise subtype such as
+    # Physiotherapy, Optician or Dentist; a consultancy takes ProfessionalService.
+    type: MedicalBusiness
+    # No `name`: the entity is named after `name` in config/app.yaml, which
+    # `nera new --name` sets. Add one only if the two names differ.
+    image: /images/n1ce-ypybViUc6ho-unsplash.jpg
+    telephone: '+49 40 1234567'
+    address:
+        streetAddress: Bahrenfelder Straße 94
+        postalCode: '22765'
+        addressLocality: Hamburg
+        addressCountry: Germany
+    # Days Mo Tu We Th Fr Sa Su, times hh:mm; days not listed are closed.
+    opening_hours:
+        - Mo-Th 08:00-19:00
+        - Fr 08:00-15:00
