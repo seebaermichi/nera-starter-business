@@ -24,7 +24,7 @@
         "business"
     ],
     "author": "Michael Becker",
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/seebaermichi/nera-starter-business.git"
@@ -73,6 +73,7 @@
         "@nera-static/stan": "^1.4.0",
         "@nera-static/test-utils": "^1.1.0",
         "husky": "^9.1.7",
+        "sharp": "^0.35.6",
         "vitest": "^5.1.1"
     },
     "nera-stan": {

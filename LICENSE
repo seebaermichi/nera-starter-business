@@ -19,3 +19,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+The MIT licence above does not cover the pictures in
+`variants/werkbank/theme/assets/images/`, `variants/sprechzeit/theme/assets/images/`
+and `variants/tresen/theme/assets/images/` (in a site scaffolded with one of
+those looks: `theme/assets/images/`). The photographs are used under the
+Unsplash License (https://unsplash.com/license); the `CREDITS.md` next to
+them names each photographer and photo.
