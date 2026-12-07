@@ -1,0 +1,10 @@
+# Default class names (nav, nav__link, …) kept: the theme styles them.
+elements:
+    - href: /index.html
+      name: Home
+    - href: /menu/index.html
+      name: Menu
+    - href: /room.html
+      name: The room
+    - href: /contact.html
+      name: Find us

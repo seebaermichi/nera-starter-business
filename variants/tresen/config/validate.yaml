@@ -1,0 +1,6 @@
+# The one-page source in pages/home (plugin-one-page) has no layout on
+# purpose: it is merged into the home page, not rendered on its own. Stack
+# pages (`type: stack`, plugin-stacks) need no entry.
+ignore:
+    layout-missing:
+        - pages/home

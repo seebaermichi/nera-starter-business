@@ -69,6 +69,14 @@
                     "dependencies": [
                         "@nera-static/theme-sprechzeit"
                     ]
+                },
+                {
+                    "id": "tresen",
+                    "label": "Tresen",
+                    "description": "Cafés and restaurants",
+                    "dependencies": [
+                        "@nera-static/theme-tresen"
+                    ]
                 }
             ]
         }
@@ -84,6 +92,7 @@
         "@nera-static/plugin-structured-data": "^2.0.0",
         "@nera-static/theme-business": "^3.0.0",
         "@nera-static/theme-sprechzeit": "^1.0.1",
+        "@nera-static/theme-tresen": "^1.0.1",
         "@nera-static/theme-werkbank": "^1.0.1"
     },
     "devDependencies": {
