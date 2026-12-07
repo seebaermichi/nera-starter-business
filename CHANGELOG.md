@@ -5,6 +5,48 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-07
+
+The starter has four looks: `nera new --starter business` asks "Which look?" in a terminal, and `--variant <id>` picks one (`plain`, `werkbank`, `sprechzeit`, `tresen`). Plain is the default and the bakery site of 1.x on `@nera-static/theme-business` 3. Requires `@nera-static/nera` 1.33.0 or later. A site made from an earlier version is not affected: a starter has no update path.
+
+### Added
+
+-   The look **Werkbank** (trades) on `@nera-static/theme-werkbank` ^1.0.1: the joinery "Holm & Sons" of the theme's fixture in English, with services, the workshop, four projects, opening hours, a contact form that asks about the job, a one-page section and two customer voices on the home page, and a `HomeAndConstructionBusiness` entity.
+-   The look **Sprechzeit** (practices and consultancies) on `@nera-static/theme-sprechzeit` ^1.0.1: the physiotherapy practice "Linden Practice", with the practice, a first-visit page, a team of three, a contact form that asks about the complaint and the insurance, a one-page section and two principles on the home page, and a `MedicalBusiness` entity.
+-   The look **Tresen** (cafés and restaurants) on `@nera-static/theme-tresen` ^1.0.1: the café "Café Lotte", with a menu of three menu-card pages, the room, opening hours, "Find us" with a contact form that asks how many guests, this week's dishes and three dates on the home page, and a `CafeOrCoffeeShop` entity.
+-   Six sample photographs per new look in `theme/assets/images/`, downscaled copies (2400 px long edge, no metadata) of their theme fixture's Unsplash originals, with a `CREDITS.md` that `nera new` copies into the site and `.neraignore` keeps out of `public/`. They are not under the MIT licence (`LICENSE`, README "Picture credits"); Sprechzeit's team portraits are samples to replace.
+-   `@nera-static/plugin-one-page` ^3.1.0 and `@nera-static/plugin-stacks` ^2.5.0 for every look, the `stack-group` seam and plugin-stacks' published template; Plain does not use them.
+-   A `config/validate.yaml` per new look that exempts its one-page sources from `layout-missing`.
+-   README: the four looks, `--variant`, German texts per look and the picture credits.
+
+### Changed
+
+-   **BREAKING**: a new site of the default look Plain gets `@nera-static/theme-business` ^3.0.0 (was ^2.0.0), whose default look "Plain" (black on white, one sans-serif, hairlines) replaces "Crust" (cream and rust, serif headings, dark bands). The pages, config and texts are those of 1.2.0.
+-   **BREAKING**: the sample content, `config/app.yaml`, `navigation.yaml`, `contact-form.yaml` and `structured-data.yaml` live per look in `variants/<id>/`; only what all four looks share stays at the root. A site gets the same file names as before; `nera new` from `@nera-static/nera` older than 1.33.0 ignores `variants/` and gives an incomplete site.
+-   `config/images.yaml` asks for the widths 480, 800, 1600 and 2400 px.
+-   The package and starter description name the four looks.
+
+### Migration from v1.x
+
+A site scaffolded from 1.x is yours and does not change. `nera new --starter business`, also with `--yes` or in a script without a terminal, now gives Plain on theme-business 3: the same pages and texts as 1.x, in Plain instead of Crust. To get Crust's colours and its serif headings back, add Crust's token defaults to the new site's `config/theme.yaml`, as theme-business 3.0.0's own Migration section shows:
+
+```yaml
+tokens:
+    color:
+        bg: '#fbf2e3'
+        surface: '#f1e0c3'
+        text: '#3b2314'
+        muted: '#6e4b2e'
+        accent: '#a1400f'
+        accent_text: '#fff'
+        border: '#dcc6a3'
+        focus: '#1c5f74'
+    font:
+        heading: "'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif"
+```
+
+That brings back Crust's palette and fonts, not its dark bands and boxes. For Crust's full look, pin `"@nera-static/theme-business": "^2.1.0"` in the new site's `package.json` and run `npm install`, or scaffold from 1.2.0's tag, which is on theme-business 2: `npx @nera-static/nera new my-site --starter github:seebaermichi/nera-starter-business#v1.2.0`.
+
 ## [1.2.0] - 2026-12-03
 
 A new site gets `@nera-static/theme-business` 2 and the current majors of the plugins. It looks and reads the same as one from 1.1.1. A site made from an earlier version is not affected: a starter has no update path (to move such a site to the new majors, follow the Migration sections of theme-business 2.0.0 and of the plugins named below).

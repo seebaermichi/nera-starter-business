@@ -5,7 +5,7 @@ import {
     expectCleanBuild, jsonLd, listFiles, nera, parseYaml, readPublic, STRICT_VALIDATE, tempDir,
 } from '@nera-static/test-utils'
 import { NEW_NAME } from './global-setup.js'
-import { ROOT, STARTER_ENTRIES, starterFiles } from './helpers.js'
+import { firstSteps, ROOT, STARTER_ENTRIES, starterFiles, useGermanTexts } from './helpers.js'
 
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'))
 
@@ -69,9 +69,8 @@ describe('nera new --starter <this repo>', () => {
         const { code, stdout: out } = await nera(
             tempDir(), ['new', 'printed', '--starter', ROOT, '--yes', '--no-install'], { root: ROOT })
         expect(code).toBe(0)
-        const readme = read(ROOT, 'README.md')
         // The last section: the CLI prints it from its heading to the end.
-        const steps = readme.slice(readme.indexOf('\n## First steps\n') + 1).trim()
+        const steps = firstSteps()
         expect(steps).not.toMatch(/\n#{1,2} /)
         expect(out).toContain(steps)
         for (const placeholder of [
@@ -318,12 +317,8 @@ describe(`nera new --starter <this repo> --name "${NEW_NAME}" --lang de`, () => 
         expect(website.inLanguage).toBe('de')
     })
 
-    it('renders German with the README\'s German texts alone, which cover every English key', async () => {
-        const readme = read(ROOT, 'README.md')
-        const de = readme.match(/```yaml\n( {4}de:\n[\s\S]*?)```/)[1]
-        const app = read(siteDe, 'config/app.yaml')
-        // As the README says: replace the copied `de:` entry, keep `en:`.
-        fs.writeFileSync(path.join(siteDe, 'config', 'app.yaml'), `${app.split(/^ {4}de:$/m)[0]}${de}`)
+    it('renders German with the README\'s German texts for Plain alone, which cover every English key', async () => {
+        useGermanTexts(siteDe, 'Plain')
         const { translations } = parseYaml(read(siteDe, 'config/app.yaml'))
         expect(Object.keys(translations.de)).toEqual(Object.keys(translations.en))
 

@@ -62,3 +62,42 @@ export function contactFormKeys(config) {
     }
     return keys
 }
+
+/**
+ * The README's `## First steps` section, from its heading to the end: what
+ * `nera new` prints for every look, since no variant has a README of its own.
+ *
+ * @returns {string}
+ */
+export function firstSteps() {
+    const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf-8')
+    return readme.slice(readme.indexOf('\n## First steps\n') + 1).trim()
+}
+
+/**
+ * The `de:` entry the README gives for the look labelled `label`: the YAML
+ * block under its `### <label>` heading in "German texts for `--lang de`".
+ *
+ * @param {string} label the look's label, e.g. 'Werkbank'
+ * @returns {string}
+ */
+export function germanTexts(label) {
+    const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf-8')
+    const section = readme.split(/^## German texts for `--lang de`$/m)[1].split(/^## /m)[0]
+    const block = section.split(/^### /m).find((part) => part.startsWith(`${label}\n`))
+    if (!block) throw new Error(`README: no German texts under "### ${label}"`)
+    return block.match(/```yaml\n( {4}de:\n[\s\S]*?)```/)[1]
+}
+
+/**
+ * Replace the copied `de:` entry of the site's config/app.yaml with the
+ * README's for the look, keeping `en:`, as the README says.
+ *
+ * @param {string} site
+ * @param {string} label
+ */
+export function useGermanTexts(site, label) {
+    const file = path.join(site, 'config', 'app.yaml')
+    const app = fs.readFileSync(file, 'utf-8')
+    fs.writeFileSync(file, `${app.split(/^ {4}de:$/m)[0]}${germanTexts(label)}`)
+}

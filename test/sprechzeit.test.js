@@ -5,10 +5,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
-    elementByClass, expectCleanBuild, jsonLd, listFiles, loadYaml, parseYaml, readPublic, scaffoldStarter,
-    STRICT_VALIDATE,
+    elementByClass, expectCleanBuild, jsonLd, listFiles, loadYaml, nera, parseYaml, readPublic, scaffoldStarter,
+    STRICT_VALIDATE, tempDir,
 } from '@nera-static/test-utils'
-import { contactFormKeys, literalKeys, ROOT, STARTER_ENTRIES, starterFiles } from './helpers.js'
+import {
+    contactFormKeys, firstSteps, literalKeys, ROOT, STARTER_ENTRIES, starterFiles, useGermanTexts,
+} from './helpers.js'
 
 const ID = 'sprechzeit'
 const VARIANT = path.join(ROOT, 'variants', ID)
@@ -326,6 +328,19 @@ describe('nera new --starter <this repo> --variant sprechzeit', () => {
     })
 })
 
+describe('the First steps nera new prints for Sprechzeit', () => {
+    it('are the README\'s shared section, and every file they name is in the site', async () => {
+        const { code, stdout } = await nera(
+            tempDir(), ['new', 'printed', '--starter', ROOT, '--variant', ID, '--yes', '--no-install'], { root: ROOT })
+        expect(code).toBe(0)
+        const steps = firstSteps()
+        expect(stdout).toContain(steps)
+        const files = [...steps.matchAll(/`((?:config|pages|theme)\/[^`\s]+)`/g)].map(([, file]) => file)
+        expect(files.length).toBeGreaterThan(5)
+        for (const file of files) expect(fs.existsSync(path.join(sites.site, file)), file).toBe(true)
+    })
+})
+
 describe(`nera new --starter <this repo> --variant sprechzeit --name "${NEW_NAME}" --lang de`, () => {
     it('sets name and lang, keeps the theme and copies the English texts into a de entry', () => {
         const appYaml = read(sites.siteDe, 'config/app.yaml')
@@ -345,5 +360,26 @@ describe(`nera new --starter <this repo> --variant sprechzeit --name "${NEW_NAME
         expect(entity.name).toBe(NEW_NAME)
         expect(website.name).toBe(NEW_NAME)
         expect(website.inLanguage).toBe('de')
+    }, BUILD_TIMEOUT)
+
+    it('renders German with the README\'s German texts for Sprechzeit alone, which cover every English key', async () => {
+        useGermanTexts(sites.siteDe, 'Sprechzeit')
+        const { translations } = parseYaml(read(sites.siteDe, 'config/app.yaml'))
+        expect(Object.keys(translations.de)).toEqual(Object.keys(translations.en))
+
+        await expectCleanBuild(sites.siteDe)
+        const home = readPublic(sites.siteDe, 'index.html')
+        expect(home).toContain('Zum Inhalt springen')
+        expect(home).toContain('aria-label="Hauptnavigation"')
+        expect(home).toContain('<dt class="opening-hours__days">Mo–Do</dt>')
+        expect(home).toContain('<p class="opening-hours__note">Nur nach Terminvereinbarung.</p>')
+        expect(home).toContain('>Impressum</a>')
+
+        const contact = readPublic(sites.siteDe, 'contact.html')
+        for (const label of ['Ihr Name', 'Worum geht es?', 'Rücken und Nacken', 'Versicherung', 'Gesetzlich', 'Nachricht senden']) {
+            expect(contact, label).toContain(label)
+        }
+        expect(contact).toContain('<a href="/privacy.html">Datenschutzerklärung</a>')
+        expect(contact).not.toMatch(/Your name|Send message|privacy notice|What is it about\?|Back and neck|Insurance/)
     }, BUILD_TIMEOUT)
 })
