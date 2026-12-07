@@ -1,0 +1,10 @@
+//- Seam override: the stack group `home` of plugin-stacks (pages with
+//- `type: stack` and `stack_group: home`), after the home page's cards, in
+//- `stack_order`. Without such pages it renders nothing.
+if app.stackGroups && app.stackGroups.home && app.stackGroups.home.length
+    .stack-group
+        each stack in app.stackGroups.home
+            article.stack-group__item
+                .stack-group__body!= stack.content
+                if stack.meta.title
+                    p.stack-group__title= stack.meta.title

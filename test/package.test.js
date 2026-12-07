@@ -7,16 +7,36 @@ import { listFiles, loadYaml, parseYaml } from '@nera-static/test-utils'
 const ROOT = path.resolve(import.meta.dirname, '..')
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'))
 
-// The theme and the plugins a scaffolded site gets (ROADMAP-ai.md L5, plan D3).
-const DEPENDENCIES = [
+// The plugins every variant's site gets (ROADMAP-ai.md L5, ROADMAP-themes.md
+// §S21; plan D4).
+const SHARED_DEPENDENCIES = [
     '@nera-static/plugin-contact-form',
     '@nera-static/plugin-images',
     '@nera-static/plugin-navigation',
+    '@nera-static/plugin-one-page',
     '@nera-static/plugin-sitemap',
     '@nera-static/plugin-social-media-links',
+    '@nera-static/plugin-stacks',
     '@nera-static/plugin-structured-data',
-    '@nera-static/theme-business',
 ]
+
+// The themes of the four looks; each variant names its own (V-D2), and a
+// theme is a dependency only once its variant is declared, so the CLI never
+// merges it into another look's site as a shared one.
+const THEMES = [
+    '@nera-static/theme-business',
+    '@nera-static/theme-sprechzeit',
+    '@nera-static/theme-tresen',
+    '@nera-static/theme-werkbank',
+]
+const VARIANT_THEMES = pkg.nera.starter.variants.flatMap((variant) => variant.dependencies)
+
+// The default variant, and where its own files sit (V-D1).
+const DEFAULT_VARIANT = 'plain'
+const VARIANT = path.join(ROOT, 'variants', DEFAULT_VARIANT)
+
+/** A starter file as the default variant's site gets it: its own, else the shared one. */
+const source = (file) => fs.existsSync(path.join(VARIANT, file)) ? path.join(VARIANT, file) : path.join(ROOT, file)
 
 describe('package.json starter contract', () => {
     it('names the starter with a label and a description', () => {
@@ -30,20 +50,20 @@ describe('package.json starter contract', () => {
         expect(pkg.keywords).toEqual(['nera', 'nera-starter', 'static-site-generator', 'starter', 'business'])
     })
 
-    it('depends on the business theme and its six plugins, with caret ranges', () => {
-        expect(Object.keys(pkg.dependencies).sort()).toEqual(DEPENDENCIES)
+    it('depends on the eight shared plugins and the theme of each declared variant, with caret ranges', () => {
+        expect(Object.keys(pkg.dependencies).sort()).toEqual([...SHARED_DEPENDENCIES, ...VARIANT_THEMES].sort())
         for (const range of Object.values(pkg.dependencies)) expect(range).toMatch(/^\^\d+\.\d+\.\d+$/)
         expect(pkg.peerDependencies).toBeUndefined()
         expect(pkg.optionalDependencies).toBeUndefined()
     })
 
-    it('uses theme-business 2 and plugins that satisfy its peer ranges', () => {
+    it('uses theme-business 3 and plugins that satisfy its peer ranges', () => {
         // A caret range stays in the major of its floor.
         const satisfies = (range, floor) => {
             const version = range.slice(1)
             return version.split('.')[0] === floor.split('.')[0] && satisfiesFloor(version, floor)
         }
-        expect(satisfies(pkg.dependencies['@nera-static/theme-business'], '2.0.0')).toBe(true)
+        expect(satisfies(pkg.dependencies['@nera-static/theme-business'], '3.0.0')).toBe(true)
         const theme = JSON.parse(fs.readFileSync(
             path.join(ROOT, 'node_modules', '@nera-static', 'theme-business', 'package.json'), 'utf-8'))
         const peers = Object.entries(theme.peerDependencies)
@@ -70,8 +90,11 @@ describe('package.json starter contract', () => {
     it('ships the starter folders plus the changelog', () => {
         // What `nera new --starter` copies (nera-cli/src/starter.js) is pages,
         // config, theme, assets, plugins and .neraignore; this starter uses the
-        // first three. That the folders exist is asserted once step 4 adds them.
-        expect([...pkg.files].sort()).toEqual(['CHANGELOG.md', 'config', 'pages', 'theme'])
+        // first three, shared at the root and per variant in variants/<id>/.
+        expect([...pkg.files].sort()).toEqual(['CHANGELOG.md', 'config', 'pages', 'theme', 'variants'])
+        for (const dir of ['config', 'pages', 'theme', 'variants']) {
+            expect(fs.existsSync(path.join(ROOT, dir)), dir).toBe(true)
+        }
     })
 
     it('ends the README with First steps, the section nera new prints', () => {
@@ -82,12 +105,59 @@ describe('package.json starter contract', () => {
     it('declares the toolchain floor and the npm package form', () => {
         expect(pkg.engines.node).toBe('>=22.12.0')
         expect(pkg.repository.url).toMatch(/^git\+https:\/\/github\.com\/seebaermichi\/nera-starter-business\.git$/)
-        expect(pkg.devDependencies['@nera-static/nera']).toMatch(/^\^1\.(1[3-9]|[2-9]\d)\./)
+        // 1.33.0 is the first CLI that lays a variant over the shared files.
+        expect(pkg.devDependencies['@nera-static/nera']).toMatch(/^\^1\.(3[3-9]|[4-9]\d)\./)
     })
 })
 
-// The seams the starter fills: §S3.2 of ROADMAP-themes.md plus the shared ones.
-const SEAMS = ['hero-media', 'card-media', 'contact-form', 'nav-main', 'footer-extra', 'head-extra']
+describe('variants (ROADMAP-ai.md V-D1, V-D2)', () => {
+    const { variants } = pkg.nera.starter
+
+    it('takes Plain without a choice', () => {
+        expect(pkg.nera.starter.default).toBe(DEFAULT_VARIANT)
+        expect(variants.find((variant) => variant.id === DEFAULT_VARIANT)).toEqual({
+            id: 'plain',
+            label: 'Plain',
+            description: 'Shops and studios',
+            dependencies: ['@nera-static/theme-business'],
+        })
+    })
+
+    it('declares exactly the folders under variants/, each with a label and its theme alone', () => {
+        const folders = fs.readdirSync(path.join(ROOT, 'variants')).sort()
+        expect(variants.map((variant) => variant.id).sort()).toEqual(folders)
+        for (const variant of variants) {
+            expect(variant.id).toMatch(/^[a-z0-9][a-z0-9-]*$/)
+            expect(variant.label.trim(), variant.id).not.toBe('')
+            expect(variant.description.trim(), variant.id).not.toBe('')
+            expect(variant.dependencies, variant.id).toHaveLength(1)
+            expect(THEMES, variant.id).toContain(variant.dependencies[0])
+        }
+    })
+
+    it('holds only starter folders in a variant, and each its own config/app.yaml with its theme', () => {
+        for (const { id } of variants) {
+            const dir = path.join(ROOT, 'variants', id)
+            expect(fs.readdirSync(dir).filter((entry) => !['config', 'pages', 'theme', 'assets'].includes(entry)), id)
+                .toEqual([])
+            // nera new reads the variant's theme: line to leave out the
+            // scaffold-default views (nera-cli starterSetsTheme).
+            expect(fs.readFileSync(path.join(dir, 'config', 'app.yaml'), 'utf-8'), id).toMatch(/^theme: [a-z-]+$/m)
+        }
+    })
+
+    it('keeps nothing variant-specific at the root', () => {
+        // The sample content, the business's facts and its entity are a variant's.
+        for (const file of ['config/app.yaml', 'config/navigation.yaml', 'config/contact-form.yaml',
+            'config/structured-data.yaml', 'pages/index.md', 'theme/assets/images']) {
+            expect(fs.existsSync(path.join(ROOT, file)), file).toBe(false)
+        }
+        expect(fs.readdirSync(path.join(ROOT, 'pages')).sort()).toEqual(['imprint.md', 'privacy.md'])
+    })
+})
+
+// The seams the starter fills: §S3.2 and §S19.3 of ROADMAP-themes.md plus the shared ones.
+const SEAMS = ['hero-media', 'card-media', 'contact-form', 'nav-main', 'footer-extra', 'head-extra', 'stack-group']
 
 describe('theme folder', () => {
     it('ships none of the scaffold-default views, which would shadow the theme', () => {
@@ -121,11 +191,13 @@ describe('theme folder', () => {
     })
 
     it('ships no copy of the contact form\'s script, which every build writes to /_nera/', () => {
-        expect(listFiles(path.join(ROOT, 'theme')).filter((file) => file.endsWith('.js'))).toEqual([])
+        for (const dir of ['theme', 'variants']) {
+            expect(listFiles(path.join(ROOT, dir)).filter((file) => file.endsWith('.js')), dir).toEqual([])
+        }
         expect(fs.readFileSync(path.join(ROOT, 'theme/views/vendor/plugin-contact-form/contact-form.pug'), 'utf-8'))
             .toContain("script(src='/_nera/contact-form.js')")
         // Nor does any starter file point at the old copy.
-        for (const dir of ['config', 'pages', 'theme']) {
+        for (const dir of ['config', 'pages', 'theme', 'variants']) {
             for (const file of listFiles(path.join(ROOT, dir), ['.md', '.pug', '.yaml'])) {
                 expect(fs.readFileSync(path.join(ROOT, dir, file), 'utf-8'), `${dir}/${file}`)
                     .not.toMatch(/(?<!_nera)\/js\/contact-form\.js/)
@@ -137,8 +209,8 @@ describe('theme folder', () => {
 // The days of app.business.hours in the plugin's opening_hours notation.
 const OPENING_DAYS = { 'Mon–Fri': 'Mo-Fr', Sat: 'Sa' }
 
-/** Parses `config/<name>.yaml`. */
-const readConfig = (name) => loadYaml(path.join(ROOT, 'config', `${name}.yaml`))
+/** Parses `config/<name>.yaml` as the default variant's site gets it. */
+const readConfig = (name) => loadYaml(source(path.join('config', `${name}.yaml`)))
 
 /** The literal keys of every `t('…')` call in the .pug files under `dir`. */
 function literalKeys(dir) {
@@ -161,8 +233,8 @@ function contactFormKeys(config) {
     return keys
 }
 
-describe('site config', () => {
-    const appYaml = fs.readFileSync(path.join(ROOT, 'config/app.yaml'), 'utf-8')
+describe('site config of the default variant', () => {
+    const appYaml = fs.readFileSync(source('config/app.yaml'), 'utf-8')
     const app = parseYaml(appYaml)
 
     it('keeps the lines `nera new --name/--lang` edit, the theme and a translations entry', () => {
@@ -217,7 +289,10 @@ describe('site config', () => {
     })
 
     it('configures images, navigation and social links as the theme expects', () => {
-        expect(readConfig('images')).toEqual({ eager_first: false, og: false, frontmatter_keys: ['image'] })
+        // Widths up to the photographs' 2400 px long edge (plan D7).
+        expect(readConfig('images')).toEqual({
+            eager_first: false, widths: [480, 800, 1600, 2400], og: false, frontmatter_keys: ['image'],
+        })
         const navigation = readConfig('navigation')
         expect(Object.keys(navigation)).toEqual(['elements'])
         expect(navigation.elements.map((element) => element.href)).toEqual([
@@ -250,7 +325,7 @@ describe('site config', () => {
                 .map((row) => `${OPENING_DAYS[row.days]} ${row.opens}-${row.closes}`),
             properties: { priceRange: '€€' },
         })
-        expect(fs.existsSync(path.join(ROOT, 'theme/assets', entity.image))).toBe(true)
+        expect(fs.existsSync(source(path.join('theme/assets', entity.image)))).toBe(true)
     })
 
     it('leaves the entity\'s name to `name` in config/app.yaml, which `nera new --name` sets', () => {

@@ -15,6 +15,20 @@ const { site, siteStrict, siteDe } = inject('sites')
 // What `nera new --starter` copies into a site (nera-cli/src/starter.js).
 const STARTER_ENTRIES = ['pages', 'config', 'theme', 'assets', 'plugins', '.neraignore']
 
+// The variant a site gets without --variant; its own files are laid over the
+// shared ones at the root (ROADMAP-ai.md V-D1).
+const VARIANT = path.join(ROOT, 'variants', pkg.nera.starter.default)
+
+/** The starter's files under `entry` as a site gets them: { relative path → source path }, the variant's winning. */
+function starterFiles(entry) {
+    const files = {}
+    for (const dir of [ROOT, VARIANT]) {
+        if (!fs.existsSync(path.join(dir, entry))) continue
+        for (const file of listFiles(path.join(dir, entry))) files[path.join(entry, file)] = path.join(dir, entry, file)
+    }
+    return files
+}
+
 // The seven pages of ROADMAP-ai.md L5 (plan D2).
 const PAGES = [
     'index.html', 'about.html', 'services.html', 'opening-hours.html',
@@ -33,12 +47,14 @@ const SCHEMA_DAYS = {
 const LD_JSON_TAG = '<script type="application/ld+json">'
 
 describe('the sample pages', () => {
-    const files = fs.readdirSync(path.join(ROOT, 'pages'))
+    const sources = Object.fromEntries(Object.entries(starterFiles('pages'))
+        .map(([file, source]) => [path.basename(file), source]))
+    const files = Object.keys(sources)
 
     it('are the seven pages of L5, each with a layout and without lang or slug (plan D1, D2)', () => {
         expect(files.sort()).toEqual(PAGES.map((p) => p.replace(/\.html$/, '.md')).sort())
         for (const file of files) {
-            const front = read(path.join(ROOT, 'pages'), file).split(/^---$/m)[1]
+            const front = fs.readFileSync(sources[file], 'utf-8').split(/^---$/m)[1]
             expect(front, file).toMatch(/^layout: pages\/\w+\.pug$/m)
             expect(front, file).not.toMatch(/^(?:lang|slug):/m)
         }
@@ -46,13 +62,13 @@ describe('the sample pages', () => {
 
     it('never name the business, so `nera new --name` renames the whole site', () => {
         for (const file of files) {
-            expect(read(path.join(ROOT, 'pages'), file), file).not.toMatch(/Brot|Zeit/)
+            expect(fs.readFileSync(sources[file], 'utf-8'), file).not.toMatch(/Brot|Zeit/)
         }
     })
 
     it('start their bodies at ##', () => {
         for (const file of files) {
-            const body = read(path.join(ROOT, 'pages'), file).split(/^---$/m).slice(2).join('---')
+            const body = fs.readFileSync(sources[file], 'utf-8').split(/^---$/m).slice(2).join('---')
             expect(body, file).not.toMatch(/^# /m)
         }
     })
@@ -256,12 +272,10 @@ describe('nera new --starter <this repo>', () => {
         ]) {
             expect(fs.existsSync(path.join(site, file)), file).toBe(false)
         }
-        const entries = STARTER_ENTRIES.filter((e) => fs.existsSync(path.join(ROOT, e)))
-        const files = entries.flatMap((e) => listFiles(path.join(ROOT, e)).map((f) => path.join(e, f)))
-        expect(files.length).toBeGreaterThan(30)
-        for (const file of files) {
-            expect(fs.readFileSync(path.join(site, file)).equals(fs.readFileSync(path.join(ROOT, file))), file)
-                .toBe(true)
+        const files = Object.assign({}, ...STARTER_ENTRIES.map(starterFiles))
+        expect(Object.keys(files).length).toBeGreaterThan(30)
+        for (const [file, source] of Object.entries(files)) {
+            expect(fs.readFileSync(path.join(site, file)).equals(fs.readFileSync(source)), file).toBe(true)
         }
     })
 
@@ -271,14 +285,22 @@ describe('nera new --starter <this repo>', () => {
         }
     })
 
-    it('keeps the site\'s own CLI entry and adds the theme and the plugins', () => {
+    it('keeps the site\'s own CLI entry and adds the shared plugins and its variant\'s theme alone', () => {
         const sitePkg = JSON.parse(read(site, 'package.json'))
         expect(sitePkg.name).toBe('site')
         expect(sitePkg.dependencies).toHaveProperty('@nera-static/nera')
+        // The other looks' themes stay out (ROADMAP-ai.md V-D2).
+        const others = pkg.nera.starter.variants
+            .filter((variant) => variant.id !== pkg.nera.starter.default)
+            .flatMap((variant) => variant.dependencies)
         expect(sitePkg.dependencies).toEqual({
             '@nera-static/nera': sitePkg.dependencies['@nera-static/nera'],
-            ...pkg.dependencies,
+            ...Object.fromEntries(Object.entries(pkg.dependencies).filter(([name]) => !others.includes(name))),
         })
+        expect(sitePkg.dependencies['@nera-static/theme-business']).toBe(pkg.dependencies['@nera-static/theme-business'])
+        for (const theme of ['theme-werkbank', 'theme-sprechzeit', 'theme-tresen']) {
+            expect(sitePkg.dependencies, theme).not.toHaveProperty(`@nera-static/${theme}`)
+        }
     })
 })
 
