@@ -5,29 +5,15 @@ import {
     expectCleanBuild, jsonLd, listFiles, nera, parseYaml, readPublic, STRICT_VALIDATE, tempDir,
 } from '@nera-static/test-utils'
 import { NEW_NAME } from './global-setup.js'
+import { ROOT, STARTER_ENTRIES, starterFiles } from './helpers.js'
 
-const ROOT = path.resolve(import.meta.dirname, '..')
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'))
 
 // Scaffolded by test/global-setup.js.
 const { site, siteStrict, siteDe } = inject('sites')
 
-// What `nera new --starter` copies into a site (nera-cli/src/starter.js).
-const STARTER_ENTRIES = ['pages', 'config', 'theme', 'assets', 'plugins', '.neraignore']
-
-// The variant a site gets without --variant; its own files are laid over the
-// shared ones at the root (ROADMAP-ai.md V-D1).
-const VARIANT = path.join(ROOT, 'variants', pkg.nera.starter.default)
-
-/** The starter's files under `entry` as a site gets them: { relative path → source path }, the variant's winning. */
-function starterFiles(entry) {
-    const files = {}
-    for (const dir of [ROOT, VARIANT]) {
-        if (!fs.existsSync(path.join(dir, entry))) continue
-        for (const file of listFiles(path.join(dir, entry))) files[path.join(entry, file)] = path.join(dir, entry, file)
-    }
-    return files
-}
+// The variant a site gets without --variant.
+const VARIANT = pkg.nera.starter.default
 
 // The seven pages of ROADMAP-ai.md L5 (plan D2).
 const PAGES = [
@@ -47,7 +33,7 @@ const SCHEMA_DAYS = {
 const LD_JSON_TAG = '<script type="application/ld+json">'
 
 describe('the sample pages', () => {
-    const sources = Object.fromEntries(Object.entries(starterFiles('pages'))
+    const sources = Object.fromEntries(Object.entries(starterFiles(VARIANT, 'pages'))
         .map(([file, source]) => [path.basename(file), source]))
     const files = Object.keys(sources)
 
@@ -272,7 +258,7 @@ describe('nera new --starter <this repo>', () => {
         ]) {
             expect(fs.existsSync(path.join(site, file)), file).toBe(false)
         }
-        const files = Object.assign({}, ...STARTER_ENTRIES.map(starterFiles))
+        const files = Object.assign({}, ...STARTER_ENTRIES.map((entry) => starterFiles(VARIANT, entry)))
         expect(Object.keys(files).length).toBeGreaterThan(30)
         for (const [file, source] of Object.entries(files)) {
             expect(fs.readFileSync(path.join(site, file)).equals(fs.readFileSync(source)), file).toBe(true)

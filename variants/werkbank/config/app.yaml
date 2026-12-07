@@ -1,0 +1,77 @@
+lang: en
+name: Holm & Sons
+robots: index,follow
+theme: werkbank
+# Replace with your site's real address before you deploy: the sitemap needs
+# absolute URLs, and without `origin` it is not written.
+origin: https://example.com
+
+# The business's facts, read by the address, the opening hours, the footer and
+# the phone link in the header. Placeholders: replace every value before you
+# deploy. There is no `email`: the contact form takes its place
+# (config/contact-form.yaml).
+business:
+    street: Gießerstraße 18
+    postal_code: '04229'
+    city: Leipzig
+    country: Germany
+    phone: '+49 341 1234567'
+    # Quote the times. A row has either `closed: true` or `opens` and `closes`;
+    # `days` and `hours_note` are translation keys (see below).
+    hours:
+        - days: Mon–Thu
+          opens: '07:00'
+          closes: '16:30'
+        - days: Fri
+          opens: '07:00'
+          closes: '13:00'
+        - days: Sat–Sun
+          closed: true
+    hours_note: Site visits by appointment.
+
+translations:
+    en:
+        # The language's own name, shown by the theme's language switch
+        language_name: English
+        # Theme texts: the English keys work as they are; after
+        # `nera new --lang <code>`, translate the copied entry
+        Skip to content: Skip to content
+        Main navigation: Main navigation
+        Language: Language
+        Legal: Legal
+        Opening hours: Opening hours
+        Closed: Closed
+        Contact details: Contact details
+        Phone: Phone
+        Email: Email
+        # footer_links labels (config/theme.yaml)
+        Imprint: Imprint
+        Privacy: Privacy
+        # opening hours: the days and the note of business.hours above
+        Mon–Thu: Mon–Thu
+        Fri: Fri
+        Sat–Sun: Sat–Sun
+        Site visits by appointment.: Site visits by appointment.
+        # plugin-navigation (the label of its simple and pipe-separated forms)
+        Navigation: Navigation
+        # plugin-contact-form (config/contact-form.yaml)
+        Message from the website: Message from the website
+        Send message: Send message
+        Please fill in all required fields.: Please fill in all required fields.
+        Please enter a valid email address.: Please enter a valid email address.
+        'Yes': 'Yes'
+        'No': 'No'
+        Your name: Your name
+        Your email: Your email
+        What is it about?: What is it about?
+        Stairs: Stairs
+        Kitchen: Kitchen
+        Built-in furniture: Built-in furniture
+        Repair: Repair
+        Reply by: Reply by
+        Message: Message
+        I have read the privacy notice: I have read the privacy notice
+        # The form's intro and consent are HTML; the consent links the
+        # privacy page of this language
+        contact_intro: Tell us what you have in mind. We call back within two working days.
+        contact_consent: 'Sending opens your own email program; nothing is sent by this website. See our <a href="/privacy.html">privacy notice</a>.'

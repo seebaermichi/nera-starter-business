@@ -3,6 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { satisfiesFloor } from '@nera-static/plugin-utils/guard'
 import { listFiles, loadYaml, parseYaml } from '@nera-static/test-utils'
+import { contactFormKeys, literalKeys } from './helpers.js'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'))
@@ -90,9 +91,10 @@ describe('package.json starter contract', () => {
     it('ships the starter folders plus the changelog', () => {
         // What `nera new --starter` copies (nera-cli/src/starter.js) is pages,
         // config, theme, assets, plugins and .neraignore; this starter uses the
-        // first three, shared at the root and per variant in variants/<id>/.
-        expect([...pkg.files].sort()).toEqual(['CHANGELOG.md', 'config', 'pages', 'theme', 'variants'])
-        for (const dir of ['config', 'pages', 'theme', 'variants']) {
+        // first three, shared at the root and per variant in variants/<id>/,
+        // and a shared .neraignore.
+        expect([...pkg.files].sort()).toEqual(['.neraignore', 'CHANGELOG.md', 'config', 'pages', 'theme', 'variants'])
+        for (const dir of ['.neraignore', 'config', 'pages', 'theme', 'variants']) {
             expect(fs.existsSync(path.join(ROOT, dir)), dir).toBe(true)
         }
     })
@@ -214,27 +216,6 @@ const OPENING_DAYS = { 'Mon–Fri': 'Mo-Fr', Sat: 'Sa' }
 
 /** Parses `config/<name>.yaml` as the default variant's site gets it. */
 const readConfig = (name) => loadYaml(source(path.join('config', `${name}.yaml`)))
-
-/** The literal keys of every `t('…')` call in the .pug files under `dir`. */
-function literalKeys(dir) {
-    return listFiles(dir)
-        .filter((f) => f.endsWith('.pug'))
-        .flatMap((f) => [...fs.readFileSync(path.join(dir, f), 'utf-8').matchAll(/\bt\('([^']+)'\)/g)])
-        .map((match) => match[1])
-}
-
-/** The texts of config/contact-form.yaml, every one a t() key in the plugin's template. */
-function contactFormKeys(config) {
-    const keys = [
-        'subject', 'submit_label', 'error_required', 'error_email',
-        'checkbox_checked_label', 'checkbox_unchecked_label', 'intro_text', 'consent_text',
-    ].map((key) => config[key])
-    for (const field of config.fields) {
-        keys.push(field.label, ...(field.options || []).map((option) => option.label))
-        if (field.placeholder) keys.push(field.placeholder)
-    }
-    return keys
-}
 
 describe('site config of the default variant', () => {
     const appYaml = fs.readFileSync(source('config/app.yaml'), 'utf-8')

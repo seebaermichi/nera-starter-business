@@ -14,6 +14,7 @@
         "pages",
         "theme",
         "variants",
+        ".neraignore",
         "CHANGELOG.md"
     ],
     "keywords": [
@@ -52,6 +53,14 @@
                     "dependencies": [
                         "@nera-static/theme-business"
                     ]
+                },
+                {
+                    "id": "werkbank",
+                    "label": "Werkbank",
+                    "description": "Trades",
+                    "dependencies": [
+                        "@nera-static/theme-werkbank"
+                    ]
                 }
             ]
         }
@@ -65,7 +74,8 @@
         "@nera-static/plugin-social-media-links": "^3.0.0",
         "@nera-static/plugin-stacks": "^2.5.0",
         "@nera-static/plugin-structured-data": "^2.0.0",
-        "@nera-static/theme-business": "^3.0.0"
+        "@nera-static/theme-business": "^3.0.0",
+        "@nera-static/theme-werkbank": "^1.0.1"
     },
     "devDependencies": {
         "@nera-static/nera": "^1.33.0",
