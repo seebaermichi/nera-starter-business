@@ -126,11 +126,7 @@ describe('variants (ROADMAP-ai.md V-D1, V-D2)', () => {
     })
 
     it('declares exactly the folders under variants/, each with a label and its theme alone', () => {
-        // A folder without config/ holds only the photographs of a look still
-        // to be declared (plan Step 2); Step 5 restores the strict equality.
-        const folders = fs.readdirSync(path.join(ROOT, 'variants'))
-            .filter((id) => fs.existsSync(path.join(ROOT, 'variants', id, 'config'))).sort()
-        expect(variants.map((variant) => variant.id).sort()).toEqual(folders)
+        expect(variants.map((variant) => variant.id).sort()).toEqual(fs.readdirSync(path.join(ROOT, 'variants')).sort())
         for (const variant of variants) {
             expect(variant.id).toMatch(/^[a-z0-9][a-z0-9-]*$/)
             expect(variant.label.trim(), variant.id).not.toBe('')
