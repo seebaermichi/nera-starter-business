@@ -3,7 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import sharp from 'sharp'
 import { tempDir } from '@nera-static/test-utils'
-import { downscale, LONG_EDGE, PHOTO_VARIANTS, variantFolders } from '../scripts/downscale-photos.js'
+import { downscalePhotos } from '@nera-static/test-utils/photos'
+import { LONG_EDGE, PHOTO_VARIANTS, variantFolders } from '../scripts/downscale-photos.js'
 
 const ROOT = path.resolve(import.meta.dirname, '..')
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'))
@@ -104,7 +105,7 @@ describe('scripts/downscale-photos.js', () => {
         fs.writeFileSync(path.join(target, CREDITS), '# Credits\n')
         fs.writeFileSync(path.join(target, 'stale.jpg'), 'old')
 
-        const written = await downscale(source, target)
+        const written = await downscalePhotos({ source, target, longEdge: LONG_EDGE })
 
         expect(written.map(({ file, width, height }) => [file, width, height]))
             .toEqual([['kept.jpg', LONG_EDGE, LONG_EDGE / 2]])
@@ -117,7 +118,8 @@ describe('scripts/downscale-photos.js', () => {
 
     it('fails on a missing folder of originals', async () => {
         const tmp = tempDir('business-downscale-')
-        await expect(downscale(path.join(tmp, 'missing'), path.join(tmp, 'images'))).rejects.toThrow(/No originals/)
+        const options = { source: path.join(tmp, 'missing'), target: path.join(tmp, 'images'), longEdge: LONG_EDGE }
+        await expect(downscalePhotos(options)).rejects.toThrow(/no originals found/)
     })
 
     it('reads each variant\'s photographs from its theme\'s fixture', () => {
