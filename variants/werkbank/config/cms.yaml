@@ -1,0 +1,110 @@
+# Read by Nera Pro only; Nera ignores this file.
+#
+# The editing schema of this site: one entry per page type, keyed by the
+# page's `layout` (or by its folder, for pages without one), with a label for
+# the editor and, per field, the label, a help text and a `type` where Nera Pro
+# could guess wrong from the value (string, boolean, date, number, list,
+# list_of_objects). Delete it, and the editor learns the fields from your pages
+# instead.
+# Format version of this file, read by Nera Pro
+version: 1
+
+page_types:
+    pages/home.pug:
+        label: Home page
+        fields:
+            title: { label: Title, help: Shown in the browser tab and in search results. The headline on the page is the title in the hero }
+            description: { label: Description, help: One or two sentences for search results }
+            hero: { label: Hero, help: "The headline, the text under it and up to two buttons. Edit it in the page's file" }
+            image: { label: Hero image, type: string, help: "A path such as /images/hero.jpg; ?ratio=4:3 at its end crops the picture" }
+            image_alt: { label: Image description, type: string, help: "What the picture shows, for people who cannot see it" }
+            facts:
+                label: Facts
+                type: list_of_objects
+                help: "At most four key figures, shown under the hero. An entry needs both a label and a value"
+                entries:
+                    label: { label: Label, help: "What the figure tells, e.g. Guarantee" }
+                    value: { label: Value, help: "The figure with its unit, e.g. 5 years" }
+            cards_title: { label: Heading above the cards }
+            cards:
+                label: Cards
+                type: list_of_objects
+                help: "Short teasers shown under the text, one card each. A card without a title is left out"
+                entries:
+                    title: { label: Title }
+                    text: { label: Text }
+                    href: { label: Link, help: "Optional, e.g. /contact.html. The title of the card then links there" }
+            show_hours: { label: Show address and opening hours, type: boolean, help: "At the end of the page. The hours themselves are set under business in config/app.yaml, next to the address" }
+            slug: { label: Slug, help: The same in every translation of the page }
+    pages/default.pug:
+        label: Page
+        fields:
+            title: { label: Title }
+            lead: { label: Lead, help: An introduction shown under the title }
+            description: { label: Description, help: One or two sentences for search results. A list page also shows them on the card of this page }
+            facts:
+                label: Facts
+                type: list_of_objects
+                help: "At most four key figures, shown under the title. An entry needs both a label and a value"
+                entries:
+                    label: { label: Label, help: "What the figure tells, e.g. Guarantee" }
+                    value: { label: Value, help: "The figure with its unit, e.g. 5 years" }
+            cards_title: { label: Heading above the cards }
+            cards:
+                label: Cards
+                type: list_of_objects
+                help: "Short teasers shown under the text, one card each. A card without a title is left out"
+                entries:
+                    title: { label: Title }
+                    text: { label: Text }
+                    href: { label: Link, help: "Optional, e.g. /contact.html. The title of the card then links there" }
+            show_hours: { label: Show opening hours, type: boolean, help: At the end of the page. The hours themselves are set under business in config/app.yaml }
+            robots: { label: Search engines, help: "noindex,follow keeps the page out of search results, as on the imprint and privacy pages" }
+            slug: { label: Slug, help: The same in every translation of the page }
+    pages/contact.pug:
+        label: Contact page
+        fields:
+            title: { label: Title }
+            lead: { label: Lead, help: An introduction shown under the title }
+            description: { label: Description, help: One or two sentences for search results }
+            slug: { label: Slug, help: The same in every translation of the page }
+    pages/list.pug:
+        label: List page
+        fields:
+            title: { label: Title }
+            lead: { label: Lead, help: An introduction shown under the title }
+            description: { label: Description, help: One or two sentences for search results }
+            list_dir: { label: Folder to list, help: "The folder whose pages are listed, e.g. /projects. Leave it empty for this page's own folder" }
+            slug: { label: Slug, help: The same in every translation of the page }
+    pages/gallery.pug:
+        label: Project
+        # Where "New page" puts a project
+        folder: projects
+        fields:
+            title: { label: Title }
+            lead: { label: Lead, help: An introduction shown under the title }
+            description: { label: Description, help: One or two sentences for search results. A list page also shows them on the card of this page }
+            image: { label: Image, type: string, help: "The picture on this page's card on the list page, not shown on the page itself. A path such as /images/photo.jpg; ?ratio=4:3 at its end crops the picture" }
+            image_alt: { label: Image description, type: string, help: "What the picture shows, for people who cannot see it" }
+            order: { label: Position in the list, type: number, help: "1 comes first. Pages without a number follow, sorted by title" }
+            facts:
+                label: Facts
+                type: list_of_objects
+                help: "At most four key figures, shown under the title. An entry needs both a label and a value"
+                entries:
+                    label: { label: Label, help: "What the figure tells, e.g. Guarantee" }
+                    value: { label: Value, help: "The figure with its unit, e.g. 5 years" }
+            slug: { label: Slug, help: The same in every translation of the page }
+    folder:pages/stacks:
+        label: Customer voice
+        fields:
+            title: { label: Customer, type: string, help: "Who said it, shown under the quote" }
+            stack_group: { label: Group, help: "home puts it on the home page, below the cards" }
+            stack_order: { label: Position in the group, type: number, help: "1 comes first" }
+    folder:pages/sections:
+        label: Page section
+        fields:
+            title: { label: Title, help: Not shown on the site. The visible heading is the one in the text }
+            add_to_page: { label: Shown on page, help: "The address of the page this section is added to, e.g. /index.html" }
+            add_to_page_order: { label: Position on the page, type: number, help: "1 comes first among the sections of the page" }
+            anchor_id: { label: Link target, help: "The name a link to this section uses, e.g. in-the-workshop for /index.html#in-the-workshop" }
