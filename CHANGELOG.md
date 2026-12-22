@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-22
+
+### Added
+
+-   `config/cms.yaml` in all four looks, the editing schema Nera Pro reads (format `version: 1`, Nera Pro 1.42.0 and later): one entry per page type the look's sample pages use, keyed by its layout (`pages/home.pug`, `pages/default.pug`, `pages/contact.pug`; in Werkbank, Sprechzeit and Tresen also `pages/list.pug` and `pages/gallery.pug`) or, for the stacks and the one-page sections, by its folder. Each has a label and, per field, a label, a help text where useful and a `type` where the value alone would mislead; `facts` and `cards` name their entries' keys.
+-   `folder` in that file, where Nera Pro puts a new page: `projects` for a project in Werkbank, `team` for a page in Sprechzeit, `menu` for a page in Tresen. Plain has none.
+
+Nera ignores the file: a site builds the same `public/` with and without it. A site made from an earlier version does not change: a starter has no update path.
+
 ## [2.0.0] - 2026-12-07
 
 The starter has four looks: `nera new --starter business` asks "Which look?" in a terminal, and `--variant <id>` picks one (`plain`, `werkbank`, `sprechzeit`, `tresen`). Plain is the default and the bakery site of 1.x on `@nera-static/theme-business` 3. Requires `@nera-static/nera` 1.33.0 or later. A site made from an earlier version is not affected: a starter has no update path.

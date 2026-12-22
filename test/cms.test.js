@@ -3,9 +3,8 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { isPlainObject } from '@nera-static/plugin-utils/values'
 import { frontmatter, loadYaml, parseYaml } from '@nera-static/test-utils'
-import { ROOT, starterFiles } from './helpers.js'
+import { CMS_FILE, ROOT, starterFiles } from './helpers.js'
 
-const CMS_FILE = 'config/cms.yaml'
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'))
 const looks = pkg.nera.starter.variants.map(({ id }) => id)
 

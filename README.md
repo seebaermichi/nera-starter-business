@@ -59,6 +59,10 @@ Per look:
   `.neraignore` keeps `CREDITS.md` out of `public/`
 - `config/validate.yaml` (Werkbank, Sprechzeit, Tresen): the one-page sources
   in `pages/sections/` or `pages/home/` have no layout on purpose
+- `config/cms.yaml`: the editing schema for Nera Pro (format `version: 1`;
+  labels, help texts and field types per page type, including a page's
+  `facts` and `cards`, and, except in Plain, the folder a new page goes
+  to); Nera ignores it
 
 ## The four looks
 

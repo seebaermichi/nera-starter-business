@@ -5,7 +5,9 @@ import {
     expectCleanBuild, jsonLd, listFiles, nera, parseYaml, readPublic, STRICT_VALIDATE, tempDir,
 } from '@nera-static/test-utils'
 import { NEW_NAME } from './global-setup.js'
-import { firstSteps, ROOT, STARTER_ENTRIES, starterFiles, useGermanTexts } from './helpers.js'
+import {
+    BUILD_TIMEOUT, expectSameBuildWithoutCms, firstSteps, ROOT, STARTER_ENTRIES, starterFiles, useGermanTexts,
+} from './helpers.js'
 
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'))
 
@@ -263,6 +265,10 @@ describe('nera new --starter <this repo>', () => {
             expect(fs.readFileSync(path.join(site, file)).equals(fs.readFileSync(source)), file).toBe(true)
         }
     })
+
+    it('builds the same public/ with and without config/cms.yaml, which only Nera Pro reads', async () => {
+        await expectSameBuildWithoutCms(site)
+    }, BUILD_TIMEOUT)
 
     it('leaves out the scaffold\'s nera:scaffold-default views', () => {
         for (const file of ['theme/views/layouts/layout.pug', 'theme/views/pages/default.pug']) {

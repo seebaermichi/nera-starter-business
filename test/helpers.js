@@ -1,6 +1,8 @@
 // What the tests of every look share: where the starter's files sit, the
-// translation keys a look's config/app.yaml must cover, and the suite every
-// look besides Plain runs (variantSuite).
+// translation keys a look's config/app.yaml must cover, the check that Nera
+// ignores config/cms.yaml, and the suite every look besides Plain runs
+// (variantSuite).
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -14,6 +16,9 @@ export const ROOT = path.resolve(import.meta.dirname, '..')
 
 // What `nera new --starter` copies into a site (nera-cli/src/starter.js).
 export const STARTER_ENTRIES = ['pages', 'config', 'theme', 'assets', 'plugins', '.neraignore']
+
+// The editing schema for Nera Pro, one per look.
+export const CMS_FILE = 'config/cms.yaml'
 
 /**
  * The starter's files under `entry` (a folder or a single file) as a site of
@@ -108,6 +113,44 @@ export function useGermanTexts(site, label) {
     fs.writeFileSync(file, `${app.split(/^ {4}de:$/m)[0]}${germanTexts(label)}`)
 }
 
+/**
+ * Build the site and hash what it publishes.
+ *
+ * @param {string} site
+ * @returns {Promise<Record<string, string>>} every file of public/ → its SHA-256
+ */
+async function buildHashes(site) {
+    const { code, stdout, stderr } = await nera(site, ['build'], { root: ROOT })
+    expect(code, `${stdout}\n${stderr}`).toBe(0)
+    const pub = path.join(site, 'public')
+    return Object.fromEntries(listFiles(pub).sort().map((file) => [
+        file, createHash('sha256').update(fs.readFileSync(path.join(pub, file))).digest('hex'),
+    ]))
+}
+
+/**
+ * Assert that Nera ignores the site's config/cms.yaml: `nera build` writes the
+ * same files with the same contents with and without it. The file is back
+ * afterwards, also when the check fails.
+ *
+ * @param {string} site
+ */
+export async function expectSameBuildWithoutCms(site) {
+    const file = path.join(site, CMS_FILE)
+    const cms = fs.readFileSync(file)
+    const withCms = await buildHashes(site)
+    expect(Object.keys(withCms)).toContain('index.html')
+    fs.rmSync(file)
+    try {
+        const withoutCms = await buildHashes(site)
+        // The second build really ran without the file.
+        expect(fs.existsSync(file)).toBe(false)
+        expect(withoutCms).toEqual(withCms)
+    } finally {
+        fs.writeFileSync(file, cms)
+    }
+}
+
 // The origin, the theme range and the number of photographs every look's
 // site has.
 const ORIGIN = 'https://example.com'
@@ -117,7 +160,7 @@ const PHOTOS = 6
 // Each site encodes the photographs on its first build (plugin-images' cache
 // is per site), which takes longer than the preset's 60 s when the other test
 // files run beside it.
-const BUILD_TIMEOUT = 240000
+export const BUILD_TIMEOUT = 240000
 
 /**
  * A look built from its theme's fixture (ROADMAP-themes.md §S21), as its test
@@ -306,6 +349,10 @@ export function variantSuite(look) {
             // None of Plain's own files.
             expect(fs.existsSync(path.join(sites.site, 'theme/assets/images/hero.jpg'))).toBe(false)
         })
+
+        it('builds the same public/ with and without config/cms.yaml, which only Nera Pro reads', async () => {
+            await expectSameBuildWithoutCms(sites.site)
+        }, BUILD_TIMEOUT)
 
         it('keeps the photo credits in the site but out of public/', () => {
             expect(fs.existsSync(path.join(sites.site, 'theme/assets/images/CREDITS.md'))).toBe(true)
