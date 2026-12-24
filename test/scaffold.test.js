@@ -4,9 +4,10 @@ import { describe, expect, inject, it } from 'vitest'
 import {
     expectCleanBuild, jsonLd, listFiles, nera, parseYaml, readPublic, STRICT_VALIDATE, tempDir,
 } from '@nera-static/test-utils'
+import { expectSameBuildWithout } from '@nera-static/test-utils/cms'
 import { NEW_NAME } from './global-setup.js'
 import {
-    BUILD_TIMEOUT, expectSameBuildWithoutCms, firstSteps, ROOT, STARTER_ENTRIES, starterFiles, useGermanTexts,
+    BUILD_TIMEOUT, CMS_FILE, firstSteps, ROOT, STARTER_ENTRIES, starterFiles, useGermanTexts,
 } from './helpers.js'
 
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8'))
@@ -267,7 +268,8 @@ describe('nera new --starter <this repo>', () => {
     })
 
     it('builds the same public/ with and without config/cms.yaml, which only Nera Pro reads', async () => {
-        await expectSameBuildWithoutCms(site)
+        const published = await expectSameBuildWithout(site, CMS_FILE, { root: ROOT })
+        expect(published).toContain('index.html')
     }, BUILD_TIMEOUT)
 
     it('leaves out the scaffold\'s nera:scaffold-default views', () => {
